@@ -20,8 +20,8 @@ async function analyzeImage(imagePath) {
   "estado": "nuevo | usado | deteriorado",
   "material": "material principal del objeto",
   "color_principal": "color predominante",
-  "vendible": true o false,
-  "justificacion_vendible": "explicación de por qué es vendible o no",
+  "vendible": "bajo | medio | alto",
+  "justificacion_vendible": "explicación del nivel de vendibilidad (demanda, estado, facilidad de venta)",
   "precio_estimado_min": número (precio mínimo estimado en dólares),
   "precio_estimado_max": número (precio máximo estimado en dólares),
   "acciones_recomendadas": "consejos para verificar autenticidad, aumentar valor o aspectos importantes a revisar antes de vender",
@@ -33,6 +33,10 @@ async function analyzeImage(imagePath) {
 
 Importante:
 - Sé preciso con la categoría (solo usa: Muebles, Muñecos o Electrodomésticos)
+- Nivel vendible:
+  * "alto": Objeto en buen estado, muy demandado, fácil de vender
+  * "medio": Objeto vendible pero con menor demanda o requiere ajustes
+  * "bajo": Difícil de vender, poco demandado o mal estado
 - El precio estimado debe ser realista basado en el estado del objeto
 - Las acciones recomendadas deben ser específicas y útiles para el vendedor`;
 

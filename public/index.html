@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analizador de Objetos para Venta</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+        }
+        .upload-area {
+            border: 3px dashed #667eea;
+            padding: 60px 40px;
+            text-align: center;
+            margin: 20px 0;
+            border-radius: 15px;
+            background: #f8f9ff;
+            transition: all 0.3s ease;
+        }
+        .upload-area:hover {
+            border-color: #764ba2;
+            background: #f0f1ff;
+        }
+        .upload-area p {
+            font-size: 1.2em;
+            color: #666;
+            margin-bottom: 20px;
+        }
+        input[type="file"] {
+            display: none;
+        }
+        .file-label {
+            display: inline-block;
+            padding: 15px 40px;
+            background: #667eea;
+            color: white;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1.1em;
+            transition: all 0.3s ease;
+        }
+        .file-label:hover {
+            background: #764ba2;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        .selected-files {
+            margin-top: 20px;
+            color: #333;
+        }
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 50px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1.2em;
+            display: block;
+            margin: 30px auto;
+            transition: all 0.3s ease;
+        }
+        button:hover:not(:disabled) {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        #loading {
+            text-align: center;
+            padding: 30px;
+            display: none;
+        }
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        #results {
+            margin-top: 30px;
+        }
+        .result-item {
+            background: #f8f9ff;
+            border-left: 5px solid #667eea;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 10px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+        }
+        .result-item h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+        .result-item p {
+            margin: 8px 0;
+            color: #555;
+        }
+        .result-item strong {
+            color: #333;
+        }
+        .badge {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: bold;
+            margin-left: 10px;
+        }
+        .badge-alto {
+            background: #10b981;
+            color: white;
+        }
+        .badge-medio {
+            background: #f59e0b;
+            color: white;
+        }
+        .badge-bajo {
+            background: #ef4444;
+            color: white;
+        }
+        .success-message {
+            background: #10b981;
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .error-message {
+            background: #ef4444;
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🏠 Analizador de Objetos para Venta</h1>
+        
+        <div class="upload-area">
+            <p>📸 Sube múltiples imágenes de objetos para analizar</p>
+            <label for="imageInput" class="file-label">Seleccionar Imágenes</label>
+            <input type="file" id="imageInput" accept="image/*" multiple>
+            <div class="selected-files" id="selectedFiles"></div>
+        </div>
+
+        <button id="uploadBtn">🚀 Analizar Imágenes</button>
+
+        <div id="loading">
+            <div class="spinner"></div>
+            <p>Analizando imágenes... Esto puede tardar unos segundos.</p>
+        </div>
+
+        <div id="results"></div>
+    </div>
+
+    <script>
+        const uploadBtn = document.getElementById('uploadBtn');
+        const imageInput = document.getElementById('imageInput');
+        const loading = document.getElementById('loading');
+        const results = document.getElementById('results');
+        const selectedFiles = document.getElementById('selectedFiles');
+
+        imageInput.addEventListener('change', () => {
+            const files = imageInput.files;
+            if (files.length > 0) {
+                selectedFiles.innerHTML = `<strong>${files.length} imagen(es) seleccionada(s)</strong>`;
+            } else {
+                selectedFiles.innerHTML = '';
+            }
+        });
+
+        uploadBtn.addEventListener('click', async () => {
+            const files = imageInput.files;
+            if (files.length === 0) {
+                alert('Por favor selecciona al menos una imagen');
+                return;
+            }
+
+            uploadBtn.disabled = true;
+            loading.style.display = 'block';
+            results.innerHTML = '';
+
+            const formData = new FormData();
+            for (let i = 0; i < files.length; i++) {
+                formData.append('images', files[i]);
+            }
+
+            try {
+                const response = await fetch('/api/analyze-images', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+                
+                if (response.ok) {
+                    results.innerHTML = '<div class="success-message">✅ ¡Análisis completado y guardado en la base de datos!</div>';
+                    
+                    data.results.forEach((item, index) => {
+                        if (item.success) {
+                            const vendibleClass = `badge-${item.data.vendible}`;
+                            results.innerHTML += `
+                                <div class="result-item">
+                                    <h3>Imagen ${index + 1}: ${item.data.tipo}</h3>
+                                    <p><strong>Categoría:</strong> ${item.data.categoria}</p>
+                                    <p><strong>Estado:</strong> ${item.data.estado}</p>
+                                    <p><strong>Material:</strong> ${item.data.material}</p>
+                                    <p><strong>Color:</strong> ${item.data.color_principal}</p>
+                                    <p><strong>Nivel de Vendibilidad:</strong> <span class="badge ${vendibleClass}">${item.data.vendible.toUpperCase()}</span></p>
+                                    <p><strong>Justificación:</strong> ${item.data.justificacion_vendible}</p>
+                                    <p><strong>Precio estimado:</strong> $${item.data.precio_estimado_min} - $${item.data.precio_estimado_max}</p>
+                                    <p><strong>Acciones recomendadas:</strong> ${item.data.acciones_recomendadas}</p>
+                                </div>
+                            `;
+                        } else {
+                            results.innerHTML += `
+                                <div class="error-message">
+                                    ❌ Error en imagen ${index + 1}: ${item.error}
+                                </div>
+                            `;
+                        }
+                    });
+                } else {
+                    results.innerHTML = `<div class="error-message">❌ Error: ${data.error}</div>`;
+                }
+            } catch (error) {
+                results.innerHTML = `<div class="error-message">❌ Error: ${error.message}</div>`;
+            } finally {
+                uploadBtn.disabled = false;
+                loading.style.display = 'none';
+                imageInput.value = '';
+                selectedFiles.innerHTML = '';
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,5 +1,5 @@
-const OpenAI = require('openai');
-const fs = require('fs');
+import OpenAI from 'openai';
+import fs from 'fs';
 
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY
@@ -12,7 +12,7 @@ async function analyzeImage(imagePath) {
     const base64Image = imageBuffer.toString('base64');
     const imageDataUrl = `data:image/jpeg;base64,${base64Image}`;
 
-    const prompt = `Analiza esta imagen de un objeto que se quiere vender. Devuelve ÚNICAMENTE un objeto JSON con la siguiente estructura (sin texto adicional):
+    const prompt = `Analiza estas imagenes de los objetos de antiguedades que se quieren vender. Devuelve ÚNICAMENTE un objeto JSON con la siguiente estructura (sin texto adicional):
 
 {
   "categoria": "Muebles | Muñecos | Electrodomésticos",
@@ -22,8 +22,7 @@ async function analyzeImage(imagePath) {
   "color_principal": "color predominante",
   "vendible": "bajo | medio | alto",
   "justificacion_vendible": "explicación del nivel de vendibilidad (demanda, estado, facilidad de venta)",
-  "precio_estimado_min": número (precio mínimo estimado en dólares),
-  "precio_estimado_max": número (precio máximo estimado en dólares),
+  "precio_estimado": número (tu estimación como experto en pesos argentinos ARS),
   "acciones_recomendadas": "consejos para verificar autenticidad, aumentar valor o aspectos importantes a revisar antes de vender",
   "caracteristicas": {
     "descripcion": "descripción detallada del objeto",
@@ -64,4 +63,4 @@ Importante:
   }
 }
 
-module.exports = { analyzeImage };
+export { analyzeImage };

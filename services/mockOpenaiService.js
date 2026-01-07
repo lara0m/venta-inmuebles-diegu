@@ -1,7 +1,7 @@
 // Servicio mock (simulado) para pruebas sin gastar créditos de OpenAI
 
 async function analyzeImage(imagePath) {
-  console.log('⚠️ MODO PRUEBA: Usando datos simulados');
+  console.log('MODO PRUEBA: Usando datos simulados');
   
   // Simular delay de OpenAI
   await new Promise(resolve => setTimeout(resolve, 2000));
@@ -25,8 +25,7 @@ async function analyzeImage(imagePath) {
   const color = colores[Math.floor(Math.random() * colores.length)];
   const vendible = vendibles[Math.floor(Math.random() * vendibles.length)];
   
-  const precioMin = Math.floor(Math.random() * 50) + 10;
-  const precioMax = precioMin + Math.floor(Math.random() * 100) + 20;
+  const precio = Math.floor(Math.random() * 100) + 20;
 
   return {
     categoria: categoria,
@@ -36,8 +35,7 @@ async function analyzeImage(imagePath) {
     color_principal: color,
     vendible: vendible,
     justificacion_vendible: `Este ${tipo} tiene un nivel de vendibilidad ${vendible} debido a su estado ${estado} y material ${material}.`,
-    precio_estimado_min: precioMin,
-    precio_estimado_max: precioMax,
+    precio_estimado: precio,
     acciones_recomendadas: `Verificar el estado del ${material}, limpiar bien el objeto y tomar fotos desde varios ángulos para la venta.`,
     caracteristicas: {
       descripcion: `${tipo.charAt(0).toUpperCase() + tipo.slice(1)} de ${material} en color ${color}`,
@@ -46,4 +44,4 @@ async function analyzeImage(imagePath) {
   };
 }
 
-module.exports = { analyzeImage };
+export { analyzeImage };

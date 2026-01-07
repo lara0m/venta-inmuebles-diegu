@@ -5,6 +5,83 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Analizador de Objetos para Venta</title>
     <style>
+        .filter-section {
+            margin: 30px 0;
+            padding: 20px;
+            background: #f8f9ff;
+            border-radius: 10px;
+        }
+
+        .filter-section label {
+            font-size: 1.1em;
+            font-weight: bold;
+            margin-right: 10px;
+        }
+
+        .filter-section select {
+            padding: 10px 20px;
+            font-size: 1em;
+            border: 2px solid #667eea;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            margin: 30px 0;
+            border-radius: 10px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        thead {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        th, td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+
+        th {
+            font-weight: bold;
+            position: sticky;
+            top: 0;
+        }
+
+        tbody tr:hover {
+            background: #f8f9ff;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 0.85em;
+            font-weight: bold;
+        }
+
+        .badge-alto {
+            background: #10b981;
+            color: white;
+        }
+
+        .badge-medio {
+            background: #f59e0b;
+            color: white;
+        }
+
+        .badge-bajo {
+            background: #ef4444;
+            color: white;
+        }
         * {
             margin: 0;
             padding: 0;
@@ -166,6 +243,51 @@
             margin-bottom: 20px;
             text-align: center;
         }
+        
+        /* Estilos para toggle de vistas */
+        .view-toggle {
+            text-align: center;
+            margin: 20px 0;
+        }
+        
+        .toggle-btn {
+            background: #667eea;
+            color: white;
+            padding: 10px 30px;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: all 0.3s ease;
+            margin: 0 10px;
+        }
+        
+        .toggle-btn:hover {
+            background: #764ba2;
+            transform: translateY(-2px);
+        }
+        
+        .toggle-btn.active {
+            background: #764ba2;
+            box-shadow: 0 5px 15px rgba(118, 75, 162, 0.4);
+        }
+        
+        /* Ocultar vistas */
+        .vista-tarjetas {
+            display: none;
+        }
+        
+        .vista-tarjetas.active {
+            display: block;
+        }
+        
+        .vista-tabla {
+            display: block;
+        }
+        
+        .vista-tabla.hidden {
+            display: none;
+        }
     </style>
 </head>
 <body>
@@ -188,6 +310,56 @@
 
         <div id="results"></div>
     </div>
+    
+    <h2>📊 Objetos Analizados</h2>
+    
+    <!-- Toggle entre vistas -->
+    <div class="view-toggle">
+        <button class="toggle-btn active" id="btnTabla">📊 Ver como Tabla</button>
+        <button class="toggle-btn" id="btnTarjetas">🎴 Ver como Tarjetas</button>
+    </div>
+
+    <!-- Filtro por categoría -->
+    <div class="filter-section">
+        <label for="categoryFilter">Filtrar por categoría:</label>
+        <select id="categoryFilter">
+            <option value="all">Todas</option>
+            <option value="Muebles">Muebles</option>
+            <option value="Muñecos">Muñecos</option>
+            <option value="Electrodomésticos">Electrodomésticos</option>
+        </select>
+    </div>
+
+    <!-- Vista TABLA -->
+    <div class="vista-tabla">
+        <div class="table-container">
+            <table id="objetosTable">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Categoría</th>
+                    <th>Tipo</th>
+                    <th>Estado</th>
+                    <th>Material</th>
+                    <th>Color</th>
+                    <th>Vendibilidad</th>
+                    <th>Precio Estimado</th>
+                    <th>Precio Referencia</th>
+                    <th>Acciones Recomendadas</th>
+                    <th>Fecha</th>
+                </tr>
+            </thead>
+            <tbody id="objetosTableBody">
+                <!-- Aquí se llenan los datos con JavaScript -->
+            </tbody>
+        </table>
+        </div>
+    </div>
+    
+    <!-- Vista TARJETAS -->
+    <div class="vista-tarjetas" id="tarjetasContainer">
+        <!-- Aquí se llenan las tarjetas con JavaScript -->
+    </div>
 
     <script>
         const uploadBtn = document.getElementById('uploadBtn');
@@ -195,6 +367,27 @@
         const loading = document.getElementById('loading');
         const results = document.getElementById('results');
         const selectedFiles = document.getElementById('selectedFiles');
+        
+        // Elementos para toggle de vistas
+        const btnTabla = document.getElementById('btnTabla');
+        const btnTarjetas = document.getElementById('btnTarjetas');
+        const vistaTabla = document.querySelector('.vista-tabla');
+        const vistaTarjetas = document.querySelector('.vista-tarjetas');
+        
+        // Toggle entre vistas
+        btnTabla.addEventListener('click', () => {
+            vistaTabla.classList.remove('hidden');
+            vistaTarjetas.classList.remove('active');
+            btnTabla.classList.add('active');
+            btnTarjetas.classList.remove('active');
+        });
+        
+        btnTarjetas.addEventListener('click', () => {
+            vistaTabla.classList.add('hidden');
+            vistaTarjetas.classList.add('active');
+            btnTarjetas.classList.add('active');
+            btnTabla.classList.remove('active');
+        });
 
         imageInput.addEventListener('change', () => {
             const files = imageInput.files;
@@ -256,6 +449,7 @@
                             `;
                         }
                     });
+                    cargarObjetos(); // Recargar la tabla de objetos
                 } else {
                     results.innerHTML = `<div class="error-message">❌ Error: ${data.error}</div>`;
                 }
@@ -268,6 +462,101 @@
                 selectedFiles.innerHTML = '';
             }
         });
+        // Variables globales
+        let todosLosObjetos = [];
+
+        // Cargar objetos al iniciar la página
+        window.addEventListener('load', cargarObjetos);
+
+        // Función para cargar objetos de la BD
+        async function cargarObjetos() {
+            try {
+                const response = await fetch('/api/objetos');
+                todosLosObjetos = await response.json();
+                mostrarObjetos(todosLosObjetos);
+            } catch (error) {
+                console.error('Error cargando objetos:', error);
+            }
+        }
+
+        // Función para mostrar objetos en la tabla
+        function mostrarObjetos(objetos) {
+            const tbody = document.getElementById('objetosTableBody');
+            
+            if (objetos.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="11" style="text-align:center">No hay objetos analizados</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = objetos.map(obj => {
+                const fecha = new Date(obj.fecha_analisis).toLocaleString('es-ES');
+                const vendibleClass = `badge-${obj.vendible}`;
+                
+                return `
+                    <tr>
+                        <td>${obj.id}</td>
+                        <td>${obj.categoria}</td>
+                        <td>${obj.tipo}</td>
+                        <td>${obj.estado}</td>
+                        <td>${obj.material}</td>
+                        <td>${obj.color_principal}</td>
+                        <td><span class="badge ${vendibleClass}">${obj.vendible.toUpperCase()}</span></td>
+                        <td>$${obj.precio_estimado}</td>
+                        <td>${obj.precio_referencia_mercado}</td>
+                        <td>${obj.acciones_recomendadas}</td>
+                        <td>${fecha}</td>
+                    </tr>
+                `;
+            }).join('');
+            
+            // También actualizar tarjetas
+            mostrarTarjetas(objetos);
+        }
+        
+        // Función para mostrar objetos en formato tarjetas
+        function mostrarTarjetas(objetos) {
+            const container = document.getElementById('tarjetasContainer');
+            
+            if (objetos.length === 0) {
+                container.innerHTML = '<p style="text-align:center; padding:40px; color:#666;">No hay objetos analizados</p>';
+                return;
+            }
+            
+            container.innerHTML = objetos.map(obj => {
+                const fecha = new Date(obj.fecha_analisis).toLocaleString('es-ES');
+                const vendibleClass = `badge-${obj.vendible}`;
+                
+                return `
+                    <div class="result-item">
+                        <h3>ID ${obj.id}: ${obj.tipo}</h3>
+                        <p><strong>Categoría:</strong> ${obj.categoria}</p>
+                        <p><strong>Estado:</strong> ${obj.estado}</p>
+                        <p><strong>Material:</strong> ${obj.material}</p>
+                        <p><strong>Color:</strong> ${obj.color_principal}</p>
+                        <p><strong>Nivel de Vendibilidad:</strong> <span class="badge ${vendibleClass}">${obj.vendible.toUpperCase()}</span></p>
+                        <p><strong>Justificación:</strong> ${obj.justificacion_vendible}</p>
+                        <p><strong>Precio estimado:</strong> $${obj.precio_estimado}</p>
+                        <p><strong>Precio referencia mercado:</strong> ${obj.precio_referencia_mercado}</p>
+                        <p><strong>Acciones recomendadas:</strong> ${obj.acciones_recomendadas}</p>
+                        <p><strong>Fecha:</strong> ${fecha}</p>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Filtro por categoría
+        document.getElementById('categoryFilter').addEventListener('change', (e) => {
+            const categoria = e.target.value;
+            
+            if (categoria === 'all') {
+                mostrarObjetos(todosLosObjetos);
+            } else {
+                const objetosFiltrados = todosLosObjetos.filter(obj => obj.categoria === categoria);
+                mostrarObjetos(objetosFiltrados);
+            }
+        });
+
+
     </script>
 </body>
 </html>

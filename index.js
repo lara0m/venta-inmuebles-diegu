@@ -1,16 +1,26 @@
-require('dotenv').config();
-const express = require('express');
-const multer = require('multer');
-const path = require('path');
-const fs = require('fs');
-const pool = require('./dbconfig');
+import 'dotenv/config';
+import express from 'express';
+import multer from 'multer';
+import path from 'path';
+import fs from 'fs';
+import { fileURLToPath } from 'url';
+import { dirname } from 'path';
+import pool from './dbconfig.js';
+
+// Para usar __dirname en ES6 modules
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
 
 // CAMBIAR ESTA LÍNEA PARA USAR MOCK O REAL
 const USE_MOCK = true; // Cambia a false cuando tengas créditos de OpenAI
 
+// Dynamic import para servicios
 const { analyzeImage } = USE_MOCK 
-  ? require('./services/mockOpenaiService')
-  : require('./services/openaiService');
+  ? await import('./services/mockOpenaiService.js')
+  : await import('./services/openaiService.js');
+
+// Importar servicio de scraping
+import { buscarPreciosMercadoLibre } from './services/scrapingService.js';
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -57,6 +67,31 @@ app.get('/api/test-db', async (req, res) => {
   }
 });
 
+app.get('/api/objetos', async (req, res) => {
+  try {
+    const query = `SELECT o.id,
+        c.nombre as categoria,
+        o.tipo,
+        o.estado,
+        o.material,
+        o.color_principal,
+        o.vendible,
+        o.justificacion_vendible,
+        o.precio_estimado,
+        o.precio_referencia_mercado,
+        o.acciones_recomendadas,
+        o.fecha_analisis
+      FROM objetos o
+      JOIN categorias c ON o.categoria_id = c.id
+      ORDER BY o.fecha_analisis DESC
+    `;
+    const result = await pool.query(query);
+    res.json(result.rows);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});  
+
 // Función para obtener categoria_id
 async function getCategoriaId(categoriaNombre) {
   const result = await pool.query(
@@ -75,20 +110,25 @@ app.post('/api/analyze-images', upload.array('images', 10), async (req, res) => 
 
     console.log(`\n${'='.repeat(50)}`);
     console.log(`Procesando ${req.files.length} imagen(es)...`);
-    console.log(`Modo: ${USE_MOCK ? '⚠️ PRUEBA (Mock)' : '✅ REAL (OpenAI)'}`);
+    console.log(`Modo: ${USE_MOCK ? 'PRUEBA (Mock)' : 'REAL (OpenAI)'}`);
     console.log('='.repeat(50));
 
     const results = [];
 
     for (const file of req.files) {
       try {
-        console.log(`\n📸 Analizando: ${file.filename}`);
+        console.log(`\nAnalizando: ${file.filename}`);
         
-        // Analizar imagen con OpenAI (o Mock)
+        // 1. Analizar imagen con OpenAI (o Mock)
         const analysis = await analyzeImage(file.path);
-        console.log('✅ Análisis completado:', analysis);
+        console.log('Análisis de IA completado:', analysis);
 
-        // Obtener categoria_id
+        // 2. Buscar precios en Mercado Libre con scraping
+        console.log('Buscando precios en Mercado Libre...');
+        const precioReferencia = await buscarPreciosMercadoLibre(analysis.tipo);
+        console.log('Scraping completado:', precioReferencia);
+
+        // 3. Obtener categoria_id
         const categoriaId = await getCategoriaId(analysis.categoria);
         
         if (!categoriaId) {
@@ -105,8 +145,8 @@ app.post('/api/analyze-images', upload.array('images', 10), async (req, res) => 
           RETURNING id
         `;
 
-        const precioReferencia = `$${analysis.precio_estimado_min} - $${analysis.precio_estimado_max}`;
-        const precioPromedio = (analysis.precio_estimado_min + analysis.precio_estimado_max) / 2;
+        // Combinar resultados: precio estimado (IA) + precio referencia (scraping)
+        const precioEstimado = analysis.precio_estimado;
 
         const dbResult = await pool.query(insertQuery, [
           categoriaId,
@@ -117,13 +157,13 @@ app.post('/api/analyze-images', upload.array('images', 10), async (req, res) => 
           analysis.color_principal,
           analysis.vendible,
           analysis.justificacion_vendible,
-          precioPromedio,
+          precioEstimado,
           precioReferencia,
           analysis.acciones_recomendadas,
           JSON.stringify(analysis.caracteristicas)
         ]);
 
-        console.log(`💾 Guardado en BD con ID: ${dbResult.rows[0].id}`);
+        console.log(`Guardado en BD con ID: ${dbResult.rows[0].id}`);
 
         results.push({
           success: true,
@@ -132,7 +172,7 @@ app.post('/api/analyze-images', upload.array('images', 10), async (req, res) => 
         });
 
       } catch (error) {
-        console.error(`❌ Error procesando ${file.filename}:`, error);
+        console.error(`Error procesando ${file.filename}:`, error);
         results.push({
           success: false,
           filename: file.filename,
@@ -142,8 +182,8 @@ app.post('/api/analyze-images', upload.array('images', 10), async (req, res) => 
     }
 
     console.log(`\n${'='.repeat(50)}`);
-    console.log(`✅ Exitosos: ${results.filter(r => r.success).length}`);
-    console.log(`❌ Fallidos: ${results.filter(r => !r.success).length}`);
+    console.log(`Exitosos: ${results.filter(r => r.success).length}`);
+    console.log(`Fallidos: ${results.filter(r => !r.success).length}`);
     console.log('='.repeat(50) + '\n' );
 
     res.json({
@@ -163,7 +203,7 @@ app.post('/api/analyze-images', upload.array('images', 10), async (req, res) => 
 
 app.listen(PORT, () => {
   console.log(`\n${'='.repeat(50)}`);
-  console.log(`🚀 Servidor corriendo en http://localhost:${PORT}`);
-  console.log(`Modo: ${USE_MOCK ? '⚠️ PRUEBA (Mock Data)' : '✅ PRODUCCIÓN (OpenAI Real)'}`);
+  console.log(`Servidor corriendo en http://localhost:${PORT}`);
+  console.log(`Modo: ${USE_MOCK ? 'PRUEBA (Mock Data)' : 'PRODUCCIÓN (OpenAI Real)'}`);
   console.log('='.repeat(50) + '\n');
 });

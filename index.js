@@ -36,7 +36,13 @@ if (!fs.existsSync('uploads')) {
 // Configurar multer para subir imágenes
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
-    cb(null, 'uploads/');
+    const folder = `uploads/producto_${req.body.productoIndex}`;
+    
+    if (!fs.existsSync(folder)) {
+      fs.mkdirSync(folder, { recursive: true });
+    }
+
+    cb(null, folder);
   },
   filename: (req, file, cb) => {
     cb(null, Date.now() + '-' + Math.random().toString(36).substr(2, 9) + path.extname(file.originalname));
@@ -151,7 +157,7 @@ app.post('/api/analyze-images', upload.array('images', 10), async (req, res) => 
         const dbResult = await pool.query(insertQuery, [
           categoriaId,
           analysis.tipo,
-          file.filename,
+          JSON.stringify([file.filename]), // JSONB array (aunque sea una sola imagen)
           analysis.estado,
           analysis.material,
           analysis.color_principal,
@@ -190,6 +196,127 @@ app.post('/api/analyze-images', upload.array('images', 10), async (req, res) => 
       message: 'Procesamiento completado',
       mode: USE_MOCK ? 'mock' : 'real',
       total: req.files.length,
+      successful: results.filter(r => r.success).length,
+      failed: results.filter(r => !r.success).length,
+      results
+    });
+
+  } catch (error) {
+    console.error('Error general:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+app.post('/api/upload-producto', upload.array('images'), async (req, res) => {
+  try {
+    if (!req.files || req.files.length === 0) {
+      return res.status(400).json({ error: 'No se recibieron imágenes' });
+    }
+    
+    const productoIndex = req.body.productoIndex;
+    const paths = req.files.map(file => file.path);
+    
+    console.log(`✅ Producto ${productoIndex}: ${paths.length} imagen(es) subida(s)`);
+    
+    res.json({ productoIndex, paths });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+app.post('/api/analyze-all', async (req, res) => {
+  try {
+    const { productos } = req.body;
+    
+    if (!productos || productos.length === 0) {
+      return res.status(400).json({ error: 'No se recibieron productos para analizar' });
+    }
+
+    console.log(`\n${'='.repeat(50)}`);
+    console.log(`Analizando ${productos.length} producto(s)...`);
+    console.log(`Modo: ${USE_MOCK ? 'PRUEBA (Mock)' : 'REAL (OpenAI)'}`);
+    console.log('='.repeat(50));
+
+    const results = [];
+
+    for (const producto of productos) {
+      try {
+        const { index: productoIndex, paths } = producto;
+        
+        console.log(`\nProducto ${productoIndex}: ${paths.length} imagen(es)`);
+        
+        // 1. Analizar TODAS las imágenes del producto juntas
+        const analysis = await analyzeImage(paths);
+        console.log('Análisis de IA completado:', analysis);
+
+        // 2. Buscar precios en Mercado Libre
+        console.log('Buscando precios en Mercado Libre...');
+        const precioReferencia = await buscarPreciosMercadoLibre(analysis.tipo);
+        console.log('Scraping completado:', precioReferencia);
+
+        // 3. Obtener categoria_id
+        const categoriaId = await getCategoriaId(analysis.categoria);
+        
+        if (!categoriaId) {
+          throw new Error(`Categoría no encontrada: ${analysis.categoria}`);
+        }
+
+        // 4. Guardar en la base de datos con JSONB array de imágenes
+        const insertQuery = `
+          INSERT INTO objetos (
+            categoria_id, tipo, imagen_url, estado, material, color_principal,
+            vendible, justificacion_vendible, precio_estimado, precio_referencia_mercado,
+            acciones_recomendadas, caracteristicas
+          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+          RETURNING id
+        `;
+
+        const dbResult = await pool.query(insertQuery, [
+          categoriaId,
+          analysis.tipo,
+          JSON.stringify(paths), // JSONB array de todas las imágenes
+          analysis.estado,
+          analysis.material,
+          analysis.color_principal,
+          analysis.vendible,
+          analysis.justificacion_vendible,
+          analysis.precio_estimado,
+          precioReferencia,
+          analysis.acciones_recomendadas,
+          JSON.stringify(analysis.caracteristicas)
+        ]);
+
+        console.log(`✅ Producto ${productoIndex} guardado en BD con ID: ${dbResult.rows[0].id}`);
+
+        results.push({
+          success: true,
+          productoIndex: productoIndex,
+          numImagenes: paths.length,
+          data: {
+            ...analysis,
+            precio_referencia_mercado: precioReferencia
+          }
+        });
+
+      } catch (error) {
+        console.error(`❌ Error procesando producto ${producto.index}:`, error);
+        results.push({
+          success: false,
+          productoIndex: producto.index,
+          error: error.message
+        });
+      }
+    }
+
+    console.log(`\n${'='.repeat(50)}`);
+    console.log(`Exitosos: ${results.filter(r => r.success).length}`);
+    console.log(`Fallidos: ${results.filter(r => !r.success).length}`);
+    console.log('='.repeat(50) + '\n');
+
+    res.json({
+      message: 'Análisis completado',
+      mode: USE_MOCK ? 'mock' : 'real',
+      total: productos.length,
       successful: results.filter(r => r.success).length,
       failed: results.filter(r => !r.success).length,
       results

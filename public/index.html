@@ -288,24 +288,106 @@
         .vista-tabla.hidden {
             display: none;
         }
+        
+        /* Estilos para formularios de productos */
+        .productos-section {
+            background: #f8f9ff;
+            padding: 30px;
+            margin: 30px 0;
+            border-radius: 15px;
+        }
+        
+        .input-productos {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .input-productos input {
+            padding: 12px;
+            font-size: 1.1em;
+            border: 2px solid #667eea;
+            border-radius: 8px;
+            width: 200px;
+        }
+        
+        .input-productos button {
+            padding: 12px 30px;
+            margin: 0;
+        }
+        
+        .producto-form {
+            background: white;
+            padding: 25px;
+            margin: 20px 0;
+            border-radius: 10px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+        }
+        
+        .producto-form h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+        
+        .producto-form label {
+            display: block;
+            margin: 10px 0 5px;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .producto-form input[type="file"] {
+            display: block;
+            margin: 10px 0;
+            padding: 10px;
+            border: 2px dashed #667eea;
+            border-radius: 8px;
+            width: 100%;
+            background: #f8f9ff;
+        }
+        
+        .btn-subir {
+            background: #10b981;
+            padding: 10px 25px;
+            margin: 15px 0 0 0;
+            font-size: 1em;
+        }
+        
+        .btn-subir:hover {
+            background: #059669;
+        }
+        
+        .status-mensaje {
+            margin-top: 10px;
+            font-weight: bold;
+        }
+        
+        .preview-images {
+            margin: 10px 0;
+            color: #666;
+        }
     </style>
 </head>
 <body>
     <div class="container">
         <h1>🏠 Analizador de Objetos para Venta</h1>
         
-        <div class="upload-area">
-            <p>📸 Sube múltiples imágenes de objetos para analizar</p>
-            <label for="imageInput" class="file-label">Seleccionar Imágenes</label>
-            <input type="file" id="imageInput" accept="image/*" multiple>
-            <div class="selected-files" id="selectedFiles"></div>
+        <!-- Sección para múltiples productos -->
+        <h2>📦 Sube tus productos para analizar</h2>
+        <p style="color: #666; margin: 15px 0;">Puedes subir varias fotos del mismo producto (diferentes ángulos) para un análisis más preciso.</p>
+        
+        <div class="input-productos">
+            <label for="numProductos">¿Cuántos productos?</label>
+            <input id="numProductos" type="number" min="1" max="10" placeholder="Ej: 3">
+            <button onclick="inicializarProductos()">▶️ Continuar</button>
         </div>
-
-        <button id="uploadBtn">🚀 Analizar Imágenes</button>
-
-        <div id="loading">
+        
+        <div id="productosContainer"></div>
+        
+        <div id="loading" style="display: none;">
             <div class="spinner"></div>
-            <p>Analizando imágenes... Esto puede tardar unos segundos.</p>
+            <p>Analizando productos... Esto puede tardar unos segundos.</p>
         </div>
 
         <div id="results"></div>
@@ -362,11 +444,8 @@
     </div>
 
     <script>
-        const uploadBtn = document.getElementById('uploadBtn');
-        const imageInput = document.getElementById('imageInput');
         const loading = document.getElementById('loading');
         const results = document.getElementById('results');
-        const selectedFiles = document.getElementById('selectedFiles');
         
         // Elementos para toggle de vistas
         const btnTabla = document.getElementById('btnTabla');
@@ -389,79 +468,6 @@
             btnTabla.classList.remove('active');
         });
 
-        imageInput.addEventListener('change', () => {
-            const files = imageInput.files;
-            if (files.length > 0) {
-                selectedFiles.innerHTML = `<strong>${files.length} imagen(es) seleccionada(s)</strong>`;
-            } else {
-                selectedFiles.innerHTML = '';
-            }
-        });
-
-        uploadBtn.addEventListener('click', async () => {
-            const files = imageInput.files;
-            if (files.length === 0) {
-                alert('Por favor selecciona al menos una imagen');
-                return;
-            }
-
-            uploadBtn.disabled = true;
-            loading.style.display = 'block';
-            results.innerHTML = '';
-
-            const formData = new FormData();
-            for (let i = 0; i < files.length; i++) {
-                formData.append('images', files[i]);
-            }
-
-            try {
-                const response = await fetch('/api/analyze-images', {
-                    method: 'POST',
-                    body: formData
-                });
-
-                const data = await response.json();
-                
-                if (response.ok) {
-                    results.innerHTML = '<div class="success-message">✅ ¡Análisis completado y guardado en la base de datos!</div>';
-                    
-                    data.results.forEach((item, index) => {
-                        if (item.success) {
-                            const vendibleClass = `badge-${item.data.vendible}`;
-                            results.innerHTML += `
-                                <div class="result-item">
-                                    <h3>Imagen ${index + 1}: ${item.data.tipo}</h3>
-                                    <p><strong>Categoría:</strong> ${item.data.categoria}</p>
-                                    <p><strong>Estado:</strong> ${item.data.estado}</p>
-                                    <p><strong>Material:</strong> ${item.data.material}</p>
-                                    <p><strong>Color:</strong> ${item.data.color_principal}</p>
-                                    <p><strong>Nivel de Vendibilidad:</strong> <span class="badge ${vendibleClass}">${item.data.vendible.toUpperCase()}</span></p>
-                                    <p><strong>Justificación:</strong> ${item.data.justificacion_vendible}</p>
-                                    <p><strong>Precio estimado:</strong> $${item.data.precio_estimado_min} - $${item.data.precio_estimado_max}</p>
-                                    <p><strong>Acciones recomendadas:</strong> ${item.data.acciones_recomendadas}</p>
-                                </div>
-                            `;
-                        } else {
-                            results.innerHTML += `
-                                <div class="error-message">
-                                    ❌ Error en imagen ${index + 1}: ${item.error}
-                                </div>
-                            `;
-                        }
-                    });
-                    cargarObjetos(); // Recargar la tabla de objetos
-                } else {
-                    results.innerHTML = `<div class="error-message">❌ Error: ${data.error}</div>`;
-                }
-            } catch (error) {
-                results.innerHTML = `<div class="error-message">❌ Error: ${error.message}</div>`;
-            } finally {
-                uploadBtn.disabled = false;
-                loading.style.display = 'none';
-                imageInput.value = '';
-                selectedFiles.innerHTML = '';
-            }
-        });
         // Variables globales
         let todosLosObjetos = [];
 
@@ -555,8 +561,178 @@
                 mostrarObjetos(objetosFiltrados);
             }
         });
+        
+        let productosData = [];
+        
+        function inicializarProductos() {
+            const num = parseInt(document.getElementById('numProductos').value);
+            const container = document.getElementById('productosContainer');
+            
+            if (!num || num < 1 || num > 10) {
+                alert('⚠️ Por favor ingresa un número válido (1-10)');
+                return;
+            }
+            
+            // Limpiar datos previos
+            productosData = [];
+            container.innerHTML = '<h3 style="color: #667eea; margin: 20px 0;">Sube las imágenes de cada producto:</h3>';
+            
+            for (let i = 1; i <= num; i++) {
+                crearFormularioProducto(i);
+            }
+        }
 
+        function crearFormularioProducto(index) {
+            const contenedor = document.getElementById('productosContainer');
 
+            const productoDiv = document.createElement('div');
+            productoDiv.classList.add('producto-form');
+            productoDiv.id = `producto_${index}`;
+
+            productoDiv.innerHTML = `
+                <h3>Producto ${index}</h3>
+                <label>Selecciona múltiples fotos del mismo objeto:</label>
+                <input type="file" id="imagenes_${index}" accept="image/*" multiple required>
+                <div id="preview_${index}" class="preview-images"></div>
+                <button onclick="subirProducto(${index})" class="btn-subir">Subir Producto ${index}</button>
+                <div id="status_${index}" class="status-mensaje"></div>
+                <hr>
+            `;
+
+            contenedor.appendChild(productoDiv);
+        }
+
+        async function subirProducto(index) {
+            const statusDiv = document.getElementById(`status_${index}`);
+            const files = document.querySelector(`#imagenes_${index}`).files;
+            
+            if (files.length === 0) {
+                statusDiv.innerHTML = '<span style="color: red;">⚠️ Selecciona al menos una imagen</span>';
+                return;
+            }
+            
+            statusDiv.innerHTML = '<span style="color: blue;">⏳ Subiendo...</span>';
+            
+            const formData = new FormData();
+            formData.append('productoIndex', index);
+
+            for (let file of files) {
+                formData.append('images', file);
+            }
+
+            try {
+                const response = await fetch('/api/upload-producto', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    // Guardar datos del producto
+                    productosData.push({
+                        index: index,
+                        paths: data.paths
+                    });
+                    
+                    statusDiv.innerHTML = `<span style="color: green;">✅ ${data.paths.length} imagen(es) subida(s)</span>`;
+                    
+                    // Mostrar botón analizar si todos los productos están subidos
+                    verificarProductosCompletos();
+                } else {
+                    statusDiv.innerHTML = `<span style="color: red;">❌ Error: ${data.error}</span>`;
+                }
+            } catch (error) {
+                statusDiv.innerHTML = `<span style="color: red;">❌ Error: ${error.message}</span>`;
+            }
+        }
+
+        function verificarProductosCompletos() {
+            const numProductos = parseInt(document.getElementById('numProductos').value);
+            
+            if (productosData.length === numProductos) {
+                // Mostrar botón de analizar todos
+                let btnAnalizar = document.getElementById('btnAnalizarTodos');
+                if (!btnAnalizar) {
+                    btnAnalizar = document.createElement('button');
+                    btnAnalizar.id = 'btnAnalizarTodos';
+                    btnAnalizar.textContent = '🚀 Analizar Todos los Productos';
+                    btnAnalizar.onclick = analizarTodos;
+                    btnAnalizar.style.marginTop = '30px';
+                    btnAnalizar.style.fontSize = '1.3em';
+                    document.getElementById('productosContainer').appendChild(btnAnalizar);
+                }
+            }
+        }
+        
+        async function analizarTodos() {
+            const btnAnalizar = document.getElementById('btnAnalizarTodos');
+            btnAnalizar.disabled = true;
+            btnAnalizar.textContent = '⏳ Analizando...';
+            
+            // Mostrar loading
+            loading.style.display = 'block';
+            results.innerHTML = '';
+            
+            try {
+                const response = await fetch('/api/analyze-all', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ productos: productosData })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    results.innerHTML = '<div class="success-message">✅ ¡Análisis completado para todos los productos!</div>';
+                    
+                    data.results.forEach((item, idx) => {
+                        if (item.success) {
+                            const vendibleClass = `badge-${item.data.vendible}`;
+                            results.innerHTML += `
+                                <div class="result-item">
+                                    <h3>Producto ${item.productoIndex}: ${item.data.tipo}</h3>
+                                    <p><strong>Imágenes analizadas:</strong> ${item.numImagenes}</p>
+                                    <p><strong>Categoría:</strong> ${item.data.categoria}</p>
+                                    <p><strong>Estado:</strong> ${item.data.estado}</p>
+                                    <p><strong>Material:</strong> ${item.data.material}</p>
+                                    <p><strong>Color:</strong> ${item.data.color_principal}</p>
+                                    <p><strong>Nivel de Vendibilidad:</strong> <span class="badge ${vendibleClass}">${item.data.vendible.toUpperCase()}</span></p>
+                                    <p><strong>Justificación:</strong> ${item.data.justificacion_vendible}</p>
+                                    <p><strong>Precio estimado:</strong> $${item.data.precio_estimado}</p>
+                                    <p><strong>Precio referencia mercado:</strong> ${item.data.precio_referencia_mercado}</p>
+                                    <p><strong>Acciones recomendadas:</strong> ${item.data.acciones_recomendadas}</p>
+                                </div>
+                            `;
+                        } else {
+                            results.innerHTML += `
+                                <div class="error-message">
+                                    ❌ Error en producto ${item.productoIndex}: ${item.error}
+                                </div>
+                            `;
+                        }
+                    });
+                    
+                    // Recargar tabla de objetos
+                    await cargarObjetos();
+                    
+                    // Limpiar formularios
+                    productosData = [];
+                    document.getElementById('productosContainer').innerHTML = '';
+                    document.getElementById('numProductos').value = '';
+                } else {
+                    results.innerHTML = `<div class="error-message">❌ Error: ${data.error}</div>`;
+                }
+            } catch (error) {
+                results.innerHTML = `<div class="error-message">❌ Error: ${error.message}</div>`;
+            } finally {
+                loading.style.display = 'none';
+                btnAnalizar.disabled = false;
+                btnAnalizar.textContent = '🚀 Analizar Todos los Productos';
+            }
+        }
     </script>
 </body>
 </html>

@@ -1,7 +1,11 @@
 // Servicio mock (simulado) para pruebas sin gastar créditos de OpenAI
 
-async function analyzeImage(imagePath) {
+async function analyzeImage(imagePaths) {
   console.log('MODO PRUEBA: Usando datos simulados');
+  
+  // Convertir a array si no lo es (mantener compatibilidad)
+  const paths = Array.isArray(imagePaths) ? imagePaths : [imagePaths];
+  console.log(`Simulando análisis de ${paths.length} imagen(es)`);
   
   // Simular delay de OpenAI
   await new Promise(resolve => setTimeout(resolve, 2000));

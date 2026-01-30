@@ -5,14 +5,19 @@ const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY
 });
 
-async function analyzeImage(imagePath) {
+async function analyzeImage(imagePaths) {
   try {
-    // Leer la imagen y convertirla a base64
-    const imageBuffer = fs.readFileSync(imagePath);
-    const base64Image = imageBuffer.toString('base64');
-    const imageDataUrl = `data:image/jpeg;base64,${base64Image}`;
+    // Convertir imagePaths a array si viene una sola ruta
+    const paths = Array.isArray(imagePaths) ? imagePaths : [imagePaths];
+    
+    // Leer todas las imágenes y convertirlas a base64
+    const imageDataUrls = paths.map(imagePath => {
+      const imageBuffer = fs.readFileSync(imagePath);
+      const base64Image = imageBuffer.toString('base64');
+      return `data:image/jpeg;base64,${base64Image}`;
+    });
 
-    const prompt = `Analiza estas imagenes de los objetos de antiguedades que se quieren vender. Devuelve ÚNICAMENTE un objeto JSON con la siguiente estructura (sin texto adicional):
+    const prompt = `Analiza ${paths.length > 1 ? 'estas ' + paths.length + ' imágenes del mismo objeto' : 'esta imagen del objeto'}. ${paths.length > 1 ? 'Las imágenes muestran diferentes ángulos/vistas del mismo producto.' : ''} Es un objeto de antigüedades que se quiere vender. Devuelve ÚNICAMENTE un objeto JSON con la siguiente estructura (sin texto adicional):
 
 {
   "categoria": "Muebles | Muñecos | Electrodomésticos",
@@ -46,7 +51,11 @@ Importante:
           role: "user",
           content: [
             { type: "text", text: prompt },
-            { type: "image_url", image_url: { url: imageDataUrl } }
+            // Agregar todas las imágenes al contenido
+            ...imageDataUrls.map(url => ({
+              type: "image_url",
+              image_url: { url }
+            }))
           ]
         }
       ],

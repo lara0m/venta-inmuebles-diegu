@@ -366,6 +366,15 @@
         .preview-images {
             margin: 10px 0;
             color: #666;
+            background: #f0f9ff;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #10b981;
+        }
+        
+        .preview-images ul {
+            max-height: 200px;
+            overflow-y: auto;
         }
     </style>
 </head>
@@ -375,7 +384,12 @@
         
         <!-- Sección para múltiples productos -->
         <h2>📦 Sube tus productos para analizar</h2>
-        <p style="color: #666; margin: 15px 0;">Puedes subir varias fotos del mismo producto (diferentes ángulos) para un análisis más preciso.</p>
+        <p style="color: #666; margin: 15px 0;">
+            💡 <strong>Tip:</strong> Para subir fotos de WhatsApp:
+            <br>• Abre la carpeta de WhatsApp en tu explorador
+            <br>• Cuando selecciones archivos, presiona <strong>Ctrl + A</strong> para seleccionar todos
+            <br>• O presiona <strong>Ctrl + Click</strong> para seleccionar varios archivos específicos
+        </p>
         
         <div class="input-productos">
             <label for="numProductos">¿Cuántos productos?</label>
@@ -591,8 +605,8 @@
 
             productoDiv.innerHTML = `
                 <h3>Producto ${index}</h3>
-                <label>Selecciona múltiples fotos del mismo objeto:</label>
-                <input type="file" id="imagenes_${index}" accept="image/*" multiple required>
+                <label>📁 Selecciona múltiples fotos del mismo objeto (puedes elegir todos los archivos de una carpeta):</label>
+                <input type="file" id="imagenes_${index}" accept="image/*" multiple required onchange="mostrarPreview(${index})">
                 <div id="preview_${index}" class="preview-images"></div>
                 <button onclick="subirProducto(${index})" class="btn-subir">Subir Producto ${index}</button>
                 <div id="status_${index}" class="status-mensaje"></div>
@@ -600,6 +614,32 @@
             `;
 
             contenedor.appendChild(productoDiv);
+        }
+
+        // Función para mostrar preview de imágenes seleccionadas
+        function mostrarPreview(index) {
+            const input = document.getElementById(`imagenes_${index}`);
+            const previewDiv = document.getElementById(`preview_${index}`);
+            const files = input.files;
+            
+            if (files.length === 0) {
+                previewDiv.innerHTML = '';
+                return;
+            }
+            
+            previewDiv.innerHTML = `<p style="color: #10b981; font-weight: bold;">✅ ${files.length} archivo(s) seleccionado(s):</p>`;
+            
+            const lista = document.createElement('ul');
+            lista.style.marginLeft = '20px';
+            lista.style.color = '#666';
+            
+            for (let i = 0; i < files.length; i++) {
+                const li = document.createElement('li');
+                li.textContent = `${i + 1}. ${files[i].name} (${(files[i].size / 1024).toFixed(1)} KB)`;
+                lista.appendChild(li);
+            }
+            
+            previewDiv.appendChild(lista);
         }
 
         async function subirProducto(index) {

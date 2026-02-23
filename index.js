@@ -12,7 +12,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
 // CAMBIAR ESTA LÍNEA PARA USAR MOCK O REAL
-const USE_MOCK = true; // Cambia a false cuando tengas créditos de OpenAI
+const USE_MOCK = false; // Cambia a false cuando tengas créditos de OpenAI
 
 // Dynamic import para servicios
 const { analyzeImage } = USE_MOCK 
@@ -79,6 +79,7 @@ app.get('/api/objetos', async (req, res) => {
         c.nombre as categoria,
         o.tipo,
         o.estado,
+        o.valor_objeto,
         o.material,
         o.color_principal,
         o.vendible,
@@ -144,10 +145,10 @@ app.post('/api/analyze-images', upload.array('images', 10), async (req, res) => 
         // Guardar en la base de datos
         const insertQuery = `
           INSERT INTO objetos (
-            categoria_id, tipo, imagen_url, estado, material, color_principal,
+            categoria_id, tipo, imagen_url, estado, valor_objeto, material, color_principal,
             vendible, justificacion_vendible, precio_estimado, precio_referencia_mercado,
             acciones_recomendadas, caracteristicas
-          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
           RETURNING id
         `;
 
@@ -159,6 +160,7 @@ app.post('/api/analyze-images', upload.array('images', 10), async (req, res) => 
           analysis.tipo,
           JSON.stringify([file.filename]), // JSONB array (aunque sea una sola imagen)
           analysis.estado,
+          analysis.valor_objeto,
           analysis.material,
           analysis.color_principal,
           analysis.vendible,
@@ -264,10 +266,10 @@ app.post('/api/analyze-all', async (req, res) => {
         // 4. Guardar en la base de datos con JSONB array de imágenes
         const insertQuery = `
           INSERT INTO objetos (
-            categoria_id, tipo, imagen_url, estado, material, color_principal,
+            categoria_id, tipo, imagen_url, estado, valor_objeto, material, color_principal,
             vendible, justificacion_vendible, precio_estimado, precio_referencia_mercado,
             acciones_recomendadas, caracteristicas
-          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
           RETURNING id
         `;
 
@@ -276,6 +278,7 @@ app.post('/api/analyze-all', async (req, res) => {
           analysis.tipo,
           JSON.stringify(paths), // JSONB array de todas las imágenes
           analysis.estado,
+          analysis.valor_objeto,
           analysis.material,
           analysis.color_principal,
           analysis.vendible,

@@ -436,6 +436,7 @@
                     <th>Categoría</th>
                     <th>Tipo</th>
                     <th>Estado</th>
+                    <th>Valor</th>
                     <th>Material</th>
                     <th>Color</th>
                     <th>Vendibilidad</th>
@@ -518,6 +519,7 @@
                         <td>${obj.categoria}</td>
                         <td>${obj.tipo}</td>
                         <td>${obj.estado}</td>
+                        <td>${obj.valor_objeto || '-'}</td>
                         <td>${obj.material}</td>
                         <td>${obj.color_principal}</td>
                         <td><span class="badge ${vendibleClass}">${obj.vendible.toUpperCase()}</span></td>
@@ -551,6 +553,7 @@
                         <h3>ID ${obj.id}: ${obj.tipo}</h3>
                         <p><strong>Categoría:</strong> ${obj.categoria}</p>
                         <p><strong>Estado:</strong> ${obj.estado}</p>
+                        <p><strong>Valor del objeto:</strong> ${obj.valor_objeto || '-'}</p>
                         <p><strong>Material:</strong> ${obj.material}</p>
                         <p><strong>Color:</strong> ${obj.color_principal}</p>
                         <p><strong>Nivel de Vendibilidad:</strong> <span class="badge ${vendibleClass}">${obj.vendible.toUpperCase()}</span></p>
@@ -737,6 +740,7 @@
                                     <p><strong>Imágenes analizadas:</strong> ${item.numImagenes}</p>
                                     <p><strong>Categoría:</strong> ${item.data.categoria}</p>
                                     <p><strong>Estado:</strong> ${item.data.estado}</p>
+                                    <p><strong>Valor del objeto:</strong> ${item.data.valor_objeto || '-'}</p>
                                     <p><strong>Material:</strong> ${item.data.material}</p>
                                     <p><strong>Color:</strong> ${item.data.color_principal}</p>
                                     <p><strong>Nivel de Vendibilidad:</strong> <span class="badge ${vendibleClass}">${item.data.vendible.toUpperCase()}</span></p>

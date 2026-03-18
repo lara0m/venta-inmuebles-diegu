@@ -12,7 +12,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
 // CAMBIAR ESTA LÍNEA PARA USAR MOCK O REAL
-const USE_MOCK = false; // Cambia a false cuando tengas créditos de OpenAI
+const USE_MOCK = false; // Cambiar a false para usar créditos de OpenAI
 
 // Dynamic import para servicios
 const { analyzeImage } = USE_MOCK 

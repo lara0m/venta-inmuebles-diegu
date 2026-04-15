@@ -376,6 +376,75 @@
             max-height: 200px;
             overflow-y: auto;
         }
+        
+        /* Modal Galería */
+        .modal-galeria {
+            display: none;
+            position: fixed;
+            z-index: 9999;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.9);
+            overflow: auto;
+        }
+        .modal-galeria-content {
+            margin: auto;
+            display: block;
+            max-width: 90%;
+            max-height: 80vh;
+            margin-top: 5vh;
+            object-fit: contain;
+            border-radius: 8px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+        }
+        .modal-galeria-close {
+            position: absolute;
+            top: 20px;
+            right: 40px;
+            color: #f1f1f1;
+            font-size: 50px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+            z-index: 10000;
+        }
+        .modal-galeria-close:hover,
+        .modal-galeria-close:focus {
+            color: #bbb;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        .nav-btn {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            color: white;
+            font-size: 50px;
+            font-weight: bold;
+            cursor: pointer;
+            padding: 16px;
+            user-select: none;
+            background-color: rgba(0,0,0,0.6);
+            border-radius: 8px;
+            transition: background-color 0.3s;
+            z-index: 10000;
+        }
+        .nav-btn:hover { background-color: rgba(0,0,0,0.9); }
+        .nav-prev { left: 20px; }
+        .nav-next { right: 20px; }
+        .img-counter {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: white;
+            font-size: 20px;
+            background: rgba(0,0,0,0.6);
+            padding: 10px 20px;
+            border-radius: 20px;
+        }
     </style>
 </head>
 <body>
@@ -519,7 +588,11 @@
                     const imagenes = typeof obj.imagen_url === 'string' ? JSON.parse(obj.imagen_url) : obj.imagen_url;
                     if (imagenes && imagenes.length > 0) {
                         const imgSrc = '/' + imagenes[0].replace(/\\/g, '/');
-                        imgTag = `<img src="${imgSrc}" style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">`;
+                        const imgExtra = imagenes.length > 1 ? `<div style="position:absolute; bottom:0; right:0; background:rgba(0,0,0,0.8); color:white; font-size:11px; padding:2px 5px; border-radius:3px;">+${imagenes.length - 1}</div>` : '';
+                        imgTag = `<div style="position:relative; display:inline-block; cursor:pointer;" onclick="abrirGaleria(${obj.id})">
+                                    <img src="${imgSrc}" style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); display:block; transition:transform 0.2s;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
+                                    ${imgExtra}
+                                  </div>`;
                     }
                 } catch(e) {}
                 
@@ -564,7 +637,11 @@
                     const imagenes = typeof obj.imagen_url === 'string' ? JSON.parse(obj.imagen_url) : obj.imagen_url;
                     if (imagenes && imagenes.length > 0) {
                         const imgSrc = '/' + imagenes[0].replace(/\\/g, '/');
-                        imgTag = `<div style="text-align:center; margin-bottom: 15px;"><img src="${imgSrc}" style="width: 100%; height: 180px; object-fit: cover; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);"></div>`;
+                        const btnExtra = imagenes.length > 1 ? `<div style="position:absolute; bottom:10px; right:10px; background:rgba(0,0,0,0.8); color:white; font-size:14px; padding:6px 12px; border-radius:5px; z-index:10;"><i style="margin-right:5px;">📷</i>1/${imagenes.length}</div>` : '';
+                        imgTag = `<div style="text-align:center; margin-bottom: 15px; position:relative; cursor:pointer; overflow:hidden; border-radius:8px;" onclick="abrirGaleria(${obj.id})">
+                                    <img src="${imgSrc}" style="width: 100%; height: 180px; object-fit: cover; display:block; transition:transform 0.3s;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
+                                    ${btnExtra}
+                                  </div>`;
                     }
                 } catch(e) {}
                 
@@ -798,6 +875,83 @@
                 btnAnalizar.textContent = '🚀 Analizar Todos los Productos';
             }
         }
+        
+        /* ------------------ LÓGICA DE LA GALERÍA ------------------ */
+        let galeriaImgs = [];
+        let galeriaIndex = 0;
+
+        function abrirGaleria(idObj) {
+            const obj = todosLosObjetos.find(o => o.id === idObj);
+            if (!obj || !obj.imagen_url) return;
+
+            try {
+                const imagenes = typeof obj.imagen_url === 'string' ? JSON.parse(obj.imagen_url) : obj.imagen_url;
+                if (!imagenes || imagenes.length === 0) return;
+
+                // Formatear las rutas de las imágenes
+                galeriaImgs = imagenes.map(img => '/' + img.replace(/\\/g, '/'));
+                galeriaIndex = 0;
+
+                // Mostrar el modal
+                const modal = document.getElementById('galeriaModal');
+                modal.style.display = 'block';
+
+                actualizarVistaGaleria();
+            } catch(e) {
+                console.error("Error al abrir galería:", e);
+            }
+        }
+
+        function cerrarGaleria() {
+            document.getElementById('galeriaModal').style.display = 'none';
+        }
+
+        function cambiarImgGaleria(direccion) {
+            galeriaIndex += direccion;
+            if (galeriaIndex >= galeriaImgs.length) {
+                galeriaIndex = 0;
+            } else if (galeriaIndex < 0) {
+                galeriaIndex = galeriaImgs.length - 1;
+            }
+            actualizarVistaGaleria();
+        }
+
+        function actualizarVistaGaleria() {
+            const imgEl = document.getElementById('imgGaleriaActual');
+            const contadorEl = document.getElementById('contadorGaleria');
+            const prevBtn = document.querySelector('.nav-prev');
+            const nextBtn = document.querySelector('.nav-next');
+
+            imgEl.src = galeriaImgs[galeriaIndex];
+            contadorEl.textContent = `${galeriaIndex + 1} / ${galeriaImgs.length}`;
+
+            // Ocultar botones si hay solo 1 imagen
+            if (galeriaImgs.length <= 1) {
+                prevBtn.style.display = 'none';
+                nextBtn.style.display = 'none';
+            } else {
+                prevBtn.style.display = 'block';
+                nextBtn.style.display = 'block';
+            }
+        }
+
+        // Cerrar al hacer clic fuera de la imagen
+        window.onclick = function(event) {
+            const modal = document.getElementById('galeriaModal');
+            if (event.target == modal) {
+                cerrarGaleria();
+            }
+        }
+        
     </script>
+    <!-- Modal Galería de Imágenes -->
+    <div id="galeriaModal" class="modal-galeria">
+        <span class="modal-galeria-close" onclick="cerrarGaleria()">&times;</span>
+        <span class="nav-btn nav-prev" onclick="cambiarImgGaleria(-1)">&#10094;</span>
+        <img class="modal-galeria-content" id="imgGaleriaActual">
+        <span class="nav-btn nav-next" onclick="cambiarImgGaleria(1)">&#10095;</span>
+        <div class="img-counter" id="contadorGaleria"></div>
+    </div>
+
 </body>
 </html>

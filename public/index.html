@@ -433,6 +433,7 @@
             <thead>
                 <tr>
                     <th>ID</th>
+                    <th>Imagen</th>
                     <th>Categoría</th>
                     <th>Tipo</th>
                     <th>Estado</th>
@@ -513,9 +514,19 @@
                 const fecha = new Date(obj.fecha_analisis).toLocaleString('es-ES');
                 const vendibleClass = `badge-${obj.vendible}`;
                 
+                let imgTag = '<span style="color:#aaa;font-size:0.8em;">Sin img</span>';
+                try {
+                    const imagenes = typeof obj.imagen_url === 'string' ? JSON.parse(obj.imagen_url) : obj.imagen_url;
+                    if (imagenes && imagenes.length > 0) {
+                        const imgSrc = '/' + imagenes[0].replace(/\\/g, '/');
+                        imgTag = `<img src="${imgSrc}" style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">`;
+                    }
+                } catch(e) {}
+                
                 return `
                     <tr>
                         <td>${obj.id}</td>
+                        <td>${imgTag}</td>
                         <td>${obj.categoria}</td>
                         <td>${obj.tipo}</td>
                         <td>${obj.estado}</td>
@@ -548,8 +559,18 @@
                 const fecha = new Date(obj.fecha_analisis).toLocaleString('es-ES');
                 const vendibleClass = `badge-${obj.vendible}`;
                 
+                let imgTag = '';
+                try {
+                    const imagenes = typeof obj.imagen_url === 'string' ? JSON.parse(obj.imagen_url) : obj.imagen_url;
+                    if (imagenes && imagenes.length > 0) {
+                        const imgSrc = '/' + imagenes[0].replace(/\\/g, '/');
+                        imgTag = `<div style="text-align:center; margin-bottom: 15px;"><img src="${imgSrc}" style="width: 100%; height: 180px; object-fit: cover; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);"></div>`;
+                    }
+                } catch(e) {}
+                
                 return `
                     <div class="result-item">
+                        ${imgTag}
                         <h3>ID ${obj.id}: ${obj.tipo}</h3>
                         <p><strong>Categoría:</strong> ${obj.categoria}</p>
                         <p><strong>Estado:</strong> ${obj.estado}</p>

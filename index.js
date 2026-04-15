@@ -27,6 +27,7 @@ const PORT = process.env.PORT || 3000;
 
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // Ruta explícita para la página principal
 app.get('/', (req, res) => {
@@ -81,6 +82,7 @@ app.get('/api/test-db', async (req, res) => {
 app.get('/api/objetos', async (req, res) => {
   try {
     const query = `SELECT o.id,
+        o.imagen_url,
         c.nombre as categoria,
         o.tipo,
         o.estado,

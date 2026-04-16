@@ -4,7 +4,7 @@ Este es un prototipo funcional diseñado para analizar objetos, antigüedades e 
 
 ## Arquitectura del Proyecto (Backend)
 
-La aplicación está construida sobre **Node.js + Express** en el lado del servidor, con una fuerte separación de responsabilidades a través de servicios para la IA y el Web Scraping.
+La aplicación está construida sobre **Node.js + Express** en el lado del servidor. El código respeta el principio de "separación de responsabilidades" (Separation of Concerns), dividiendo la lógica principal en "servicios" dedicados dentro de la carpeta `/services` (uno exclusivo para la IA y otro para buscar precios).
 
 ### Stack Tecnológico
 - **Core:** Node.js (ES Modules), Express.
@@ -12,7 +12,7 @@ La aplicación está construida sobre **Node.js + Express** en el lado del servi
 - **Procesamiento de Imágenes:** Multer (para la subida local/temporal de archivos).
 - **Servicios Externos:**
   - **OpenAI (GPT-4o-mini):** Usado con capacidad "Vision" para analizar fotos de productos, identificar estado, categoría y emitir una valuación experta.
-  - **Web Scraping:** Mediante `axios` y `cheerio` se realiza una búsqueda en tiempo real dentro del listado de Mercado Libre para extraer referencias de precios de mercado según el nombre normalizado (`slugify`) del producto.
+  - **Web Scraping:** Usando las librerías `axios` y `cheerio`, el backend lee automáticamente el HTML de Mercado Libre para extraer precios de referencia. Para armar la URL de búsqueda, se usa la librería `slugify` (que convierte textos como "Silla de Madera" a formato de link "silla-de-madera").
 - **Frontend:** Vanilla JS, HTML y CSS (Servido directamente desde el backend a través de la carpeta `/public`).
 
 ### Estructura de Directorios (Backend Focus)
@@ -23,14 +23,14 @@ La aplicación está construida sobre **Node.js + Express** en el lado del servi
 - `/services/mockOpenaiService.js`: Interfaz de simulación para desarrollo local o demos sin consumo de cuota de OpenAI.
 
 ### Endpoints Principales
-* `GET /api/objetos`: Obtiene todo el feed de análisis desde PSQL (cargando joins de categoría, imágenes guardadas como arrays JSONB, valuaciones, etc).
-* `POST /api/upload-producto`: Recibe `multipart/form-data` con múltiples fotos de un mismo producto usando Multer para almacenamiento temporal.
-* `POST /api/analyze-all`: Triggers del pipeline entero.
-  1. Toma la/s foto/s del disco local.
-  2. B64 -> Manda a OpenAI para metadata y tasación IA.
-  3. Toma la "categoría/tipo" generada por la IA y dispara el motor de Scraping hacia MercadoLibre.
-  4. Junta el Pricing de IA + el Pricing de ML.
-  5. Inserta y persiste el array completo en PostgreSQL.
+* `GET /api/objetos`: Obtiene todo el listado de análisis guardado en PostgreSQL.
+* `POST /api/upload-producto`: Recibe las fotos (multipart/form-data) mediante Multer para almacenamiento temporal continuo antes del análisis final.
+* `POST /api/analyze-all`: Es el flujo principal (pipeline) de la aplicación de principio a fin:
+  1. Lee las fotos guardadas temporalmente en el disco local `/uploads`.
+  2. Las convierte a texto (codificación Base64) para poder enviarlas a la API de OpenAI por internet y realizar la tasación.
+  3. Toma el tipo de objeto detectado por la IA y hace una búsqueda con Web Scraping (un robot automático) dentro de la página Mercado Libre.
+  4. Combina el precio estimado dado por la IA con los precios reales extraídos de Mercado Libre.
+  5. Guarda toda la información combinada y unificada en la base de datos PostgreSQL.
 
 ## Configuración para Desarrollo
 **Variables de entorno requeridas:**
@@ -39,7 +39,7 @@ Deberás crear un archivo `.env` en la raíz copiando la estructura de `.env.exa
 ```env
 PORT=3000
 DATABASE_URL=postgresql://user:pass@host/nombre_db
-OPENAI_API_KEY=sk-tu-clave-aqui
+OPENAI_API_KEY=sk-contraseña-
 ```
 
 Luego ejecutar:

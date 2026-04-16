@@ -31,6 +31,12 @@ La aplicación está construida sobre **Node.js + Express** en el lado del servi
   3. Toma el tipo de objeto detectado por la IA y hace una búsqueda con Web Scraping (un robot automático) dentro de la página Mercado Libre.
   4. Combina el precio estimado dado por la IA con los precios reales extraídos de Mercado Libre.
   5. Guarda toda la información combinada y unificada en la base de datos PostgreSQL.
+ 
+## Estructura de la base de datos (Neon)
+<img width="1283" height="435" alt="image" src="https://github.com/user-attachments/assets/efb03074-a69e-403d-a622-9ef32e716439" />
+<img width="1363" height="515" alt="image" src="https://github.com/user-attachments/assets/a417760c-5ebb-4fca-801a-13214166bb0c" />
+<img width="1350" height="439" alt="image" src="https://github.com/user-attachments/assets/b960a162-b67a-4d41-bda3-0f50b02c0412" />
+<img width="1325" height="546" alt="image" src="https://github.com/user-attachments/assets/f34afe85-358f-4873-8cab-3584a05ec43a" />
 
 ## Configuración para Desarrollo
 **Variables de entorno requeridas:**

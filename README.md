@@ -38,9 +38,9 @@ La aplicación está construida sobre **Node.js + Express** en el lado del servi
 <img width="1350" height="439" alt="image" src="https://github.com/user-attachments/assets/b960a162-b67a-4d41-bda3-0f50b02c0412" />
 <img width="1325" height="546" alt="image" src="https://github.com/user-attachments/assets/f34afe85-358f-4873-8cab-3584a05ec43a" />
 
-## Configuración para Desarrollo
+## Configuración para ejecutarlo en la compu del colegio
 **Variables de entorno requeridas:**
-Deberás crear un archivo `.env` en la raíz copiando la estructura de `.env.example`:
+Crear un archivo `.env` en la raíz copiando la estructura de `.env.example`:
 
 ```env
 PORT=3000

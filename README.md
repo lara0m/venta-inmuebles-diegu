@@ -6,7 +6,7 @@ Este es un prototipo funcional diseñado para analizar objetos, antigüedades e 
 
 La aplicación está construida sobre **Node.js + Express** en el lado del servidor. El código respeta el principio de "separación de responsabilidades" (Separation of Concerns), dividiendo la lógica principal en "servicios" dedicados dentro de la carpeta `/services` (uno exclusivo para la IA y otro para buscar precios).
 
-### Stack Tecnológico
+### Tecnologías utilizadas
 - **Core:** Node.js (ES Modules), Express.
 - **Base de Datos:** PostgreSQL (alojada en Neon DB) mediante la librería `pg`.
 - **Procesamiento de Imágenes:** Multer (para la subida local/temporal de archivos).

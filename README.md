@@ -12,7 +12,7 @@ La aplicación está construida sobre **Node.js + Express** en el lado del servi
 - **Procesamiento de Imágenes:** Multer (para la subida local/temporal de archivos).
 - **Servicios Externos:**
   - **OpenAI (GPT-4o-mini):** Usado con capacidad "Vision" para analizar fotos de productos, identificar estado, categoría y emitir una valuación experta.
-  - **Web Scraping:** Usando las librerías `axios` y `cheerio`, el backend lee automáticamente el HTML de Mercado Libre para extraer precios de referencia. Para armar la URL de búsqueda, se usa la librería `slugify` (que convierte textos como "Silla de Madera" a formato de link "silla-de-madera").
+  - **Mercado Libre API:** Integración directa con la API pública de ML (MLA/search) para consultar precios del mercado usando `axios`. Devuelve datos estructurados 100% confiables y evita los bloqueos de IP del scraping tradicional.
 - **Frontend:** Vanilla JS, HTML y CSS (Servido directamente desde el backend a través de la carpeta `/public`).
 
 ### Estructura de Directorios (Backend Focus)
@@ -28,7 +28,7 @@ La aplicación está construida sobre **Node.js + Express** en el lado del servi
 * `POST /api/analyze-all`: Es el flujo principal (pipeline) de la aplicación de principio a fin:
   1. Lee las fotos guardadas temporalmente en el disco local `/uploads`.
   2. Las convierte a texto (codificación Base64) para poder enviarlas a la API de OpenAI por internet y realizar la tasación.
-  3. Toma el tipo de objeto detectado por la IA y hace una búsqueda con Web Scraping (un robot automático) dentro de la página Mercado Libre.
+  3. Ejecuta una petición formal (`Axios GET`) a la API pública oficial de Mercado Libre con el objeto detectado.
   4. Combina el precio estimado dado por la IA con los precios reales extraídos de Mercado Libre.
   5. Guarda toda la información combinada y unificada en la base de datos PostgreSQL.
  
